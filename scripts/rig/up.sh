@@ -47,8 +47,12 @@ nohup setsid env -i PATH=/usr/bin:/bin python3 -I "$HERE/proxy.py" --port "$PROX
 echo "proxy $!" >> "$R/pids"
 
 # Harness Vibe config: stub provider on loopback, no telemetry/updates.
-# 3.2.1 wants models as a table keyed by alias, and connectors/MCP must stay
-# off so no egress attempt or warning box lands on the captured screens.
+# The model shape is release-specific: 3.1.x takes a [[models]] array,
+# 3.2.x a [models.stub] table keyed by alias (the 3.1.x array no longer
+# parses there). The 3.2.x-only keys (auto-update, connectors, MCP) stay
+# in the 3.2.x branch so no egress attempt or warning box lands on the
+# captured screens and untouched 3.1.x configs keep parsing.
+if [ "$REL" = "3.2.1" ]; then
 cat > "$R/home/.vibe/config.toml" <<EOF
 active_model = "stub"
 enable_telemetry = false
@@ -69,6 +73,25 @@ provider = "stub"
 alias = "stub"
 max_context_length = 60000
 EOF
+else
+cat > "$R/home/.vibe/config.toml" <<EOF
+active_model = "stub"
+enable_telemetry = false
+enable_update_checks = false
+
+[[providers]]
+name = "stub"
+api_base = "http://127.0.0.1:$STUB_PORT/v1"
+api_key_env_var = ""
+api_style = "openai"
+
+[[models]]
+name = "stub-model"
+provider = "stub"
+alias = "stub"
+max_context_length = 60000
+EOF
+fi
 chmod 700 "$R/home/.vibe"
 touch "$R/home/.vibe/trusted_folders.toml"
 chmod 600 "$R/home/.vibe/trusted_folders.toml"
