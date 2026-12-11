@@ -19,7 +19,8 @@ pohunek plugin install pohunek.runtime.vibe
 The install is a two-step review: the command above runs a dry run and prints
 what the package declares together with the resolved `<package-id>@<version>`;
 repeat the printed command with `--yes` to install it from the official plugin
-index. Vibe 0.2.0 is admitted in the official plugin index.
+index. Installing by id resolves `pohunek.runtime.vibe@0.2.0` from the signed
+official plugin index.
 
 ## Scope of v0.2.0
 
