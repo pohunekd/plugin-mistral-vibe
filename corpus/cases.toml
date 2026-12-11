@@ -3054,3 +3054,21 @@ screen = "neg_idle_lastline_think_i2_w100.txt"
 width = 100
 expect = "idle"
 # quote: indent-2 spinner-shaped Thinking status text as the last transcript line above the live composer
+
+[[case]]
+screen = "v321_onb_welcome_w100.txt"
+width = 100
+expect = "blocked"
+# 3.2.1 inline welcome dialog above the live composer (footer without ctx)
+
+[[case]]
+screen = "v321_onb_welcome_w80.txt"
+width = 80
+expect = "blocked"
+# 3.2.1 inline welcome dialog above the live composer (footer without ctx)
+
+[[case]]
+screen = "v321_onb_welcome_w20.txt"
+width = 20
+expect = "blocked"
+# 3.2.1 inline welcome dialog above the live composer (footer without ctx)

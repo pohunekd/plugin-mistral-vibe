@@ -1,6 +1,6 @@
 schema = 1
 id = "pohunek.runtime.vibe"
-version = "0.1.0"
+version = "0.2.0"
 runtime_api = 1
 requires = [
     "launch-env-v1",
@@ -24,7 +24,7 @@ parser = "semver-line-v1"
 line = "vibe {version}"
 args = ["--version"]
 min = "3.1.2"
-below = "3.2.0"
+below = "3.3.0"
 
 [input]
 bracketed_paste = true
@@ -39,6 +39,7 @@ supported = false
 
 [launch_env]
 VIBE_ENABLE_UPDATE_CHECKS = "false"
+VIBE_ENABLE_AUTO_UPDATE = "false"
 
 [placement]
 mode = "in_process"
