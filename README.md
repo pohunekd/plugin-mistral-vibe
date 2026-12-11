@@ -23,6 +23,13 @@ index. Vibe 0.2.0 is admitted in the official plugin index.
 
 ## Scope of v0.2.0
 
+- Supported range: `[3.1.2, 4.0.0)` (`min = "3.1.2"`, `below = "4.0.0"`).
+  Every Mistral Vibe 3.x release at or above 3.1.2 is accepted and 4.0.0 is
+  refused; `compat/RELEASE` pins the verified 3.2.1 release inside the range.
+- Only 3.1.2, 3.1.3 and 3.2.1 screens are captured. A later 3.x release is
+  accepted by the version probe and read with the same anchors, so a release
+  that moves the composer or a dialog needs a fresh capture before it is
+  claimed as measured.
 - Detection only: the descriptor sets `[resume] supported = false` and
   `[native_reference] strategy = "none"`. Resume stays unsupported until a
   hook integration exists (separate core issue); `detect-composer-absent-v1`
@@ -163,8 +170,8 @@ byte-activity fallback.
 
 ## Measurements behind the descriptor
 
-- `vibe --version` prints `vibe 3.1.3` (and `vibe 3.2.1` for the widened
-  range), exit 0, 12-19 ms (10 runs each).
+- `vibe --version` prints `vibe 3.1.3` and `vibe 3.2.1` (the locked
+  release), exit 0, 12-19 ms (10 runs each).
 - Cold start to the first idle record: p50 ~1.7 s, p95 ~1.8 s;
   `startup_grace_ms = 20000` is margin above twice p95.
 - Smallest lossless `submit_delay_ms` is 0; the descriptor keeps 150 ms
