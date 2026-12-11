@@ -2,10 +2,11 @@
 # Vibe runtime smoke script (V3 + V5-core): runs inside the kit's live
 # isolated root after the generic smoke checks pass. The kit kills the
 # script after 60s (`COMMAND_TIMEOUT` in crates/plugin-kit/src/isolated.rs),
-# so this script holds only the fast checks: V3 range equality, the version
-# probe, a poll to activity=blocked on the welcome frame, an unconditional
-# refusal round trip while blocked (no detach step). The full V5 (a)-(g)
-# with 20 attach answers is `scripts/e2e-v5.sh` on a rig root.
+# so this script holds only the fast checks: V3 range equality and the
+# next-major shape, the version probe, a poll to activity=blocked on the
+# welcome frame, an unconditional refusal round trip while blocked (no detach
+# step). The full V5 (a)-(g) with 20 attach answers is `scripts/e2e-v5.sh` on
+# a rig root.
 # Temp files via mktemp under TMPDIR when the kit provides one; the kit
 # clears the environment, so otherwise the scratch dir is
 # `<repository root>/.tmp-smoke-vibe` (gitignored) and the trap removes it.
@@ -36,6 +37,32 @@ lock_below="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["s
 [ "$min" = "$lock_min" ] || fail "lock-range" "min $min != lock $lock_min"
 [ "$below" = "$lock_below" ] || fail "lock-range" "below $below != lock $lock_below"
 ok "lock-range ($min / $below)"
+
+# V3 range shape: the range runs from `min` to the next major release, so any
+# later 3.x release is accepted and 4.0.0 is refused (the core's Pi package
+# states the same rule with below 2.0.0). This is the script's own semver
+# arithmetic over the descriptor, not a second parser for the probe.
+python3 - "$min" "$below" <<'PY' || fail "next-major" "min=$min below=$below"
+import sys
+
+def parts(version):
+    return tuple(int(part) for part in version.split("."))
+
+minimum, below = (parts(version) for version in sys.argv[1:3])
+major, minor, patch = minimum
+next_major = (major + 1, 0, 0)
+if below != next_major:
+    sys.exit(f"below {below} is not the next major release of min {minimum}")
+inside = (minimum, (major, minor, patch + 1), (major, minor + 1, 0), (major, 99, 0))
+for release in inside:
+    if not minimum <= release < below:
+        sys.exit(f"{release} is not in [{minimum}, {below})")
+outside = ((major, minor, patch - 1), next_major)
+for release in outside:
+    if minimum <= release < below:
+        sys.exit(f"{release} must be outside [{minimum}, {below})")
+PY
+ok "next-major ($min / $below)"
 
 # V3 version probe: the installed upstream answers with the locked release.
 locked="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["upstream"]["release"])' "$here/compat/compatibility-lock.json")"
