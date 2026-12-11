@@ -4,12 +4,13 @@
 # No host paths: everything derives from the rig root and the release
 # on argv. Fails closed: root, release, sources and binaries required.
 # Usage: up.sh <rig-root> <release> <plugin-dir> <core-bin-dir> <upstream-venv-bin>
-# Ports: stub/proxy derive from the release (3.1.3 -> 18841/18842,
-# 3.1.2 -> 18851/18852); proxy stays loopback-only, egress refused.
+# Ports: stub/proxy derive from the release (3.2.1 -> 18831/18832,
+# 3.1.3 -> 18841/18842, 3.1.2 -> 18851/18852); proxy stays loopback-only,
+# egress refused.
 set -u
 set -o pipefail
 R="${1:?up.sh: rig root required: up.sh <rig-root> <release> <plugin-dir> <core-bin-dir> <upstream-venv-bin>}"
-REL="${2:?up.sh: release required (3.1.3|3.1.2)}"
+REL="${2:?up.sh: release required (3.2.1|3.1.3|3.1.2)}"
 PLUGIN="${3:?up.sh: plugin dir required}"
 COREDIR="${4:?up.sh: core bin dir required}"
 UPSTREAM="${5:?up.sh: upstream venv bin dir required}"
@@ -17,6 +18,7 @@ for d in "$PLUGIN" "$COREDIR" "$UPSTREAM"; do
   [ -d "$d" ] || { echo "up.sh: not a directory: $d" >&2; exit 2; }
 done
 case "$REL" in
+  3.2.1) STUB_PORT=18831; PROXY_PORT=18832 ;;
   3.1.3) STUB_PORT=18841; PROXY_PORT=18842 ;;
   3.1.2) STUB_PORT=18851; PROXY_PORT=18852 ;;
   *) echo "up.sh: unknown release $REL" >&2; exit 2 ;;
@@ -45,6 +47,33 @@ nohup setsid env -i PATH=/usr/bin:/bin python3 -I "$HERE/proxy.py" --port "$PROX
 echo "proxy $!" >> "$R/pids"
 
 # Harness Vibe config: stub provider on loopback, no telemetry/updates.
+# The model shape is release-specific: 3.1.x takes a [[models]] array,
+# 3.2.x a [models.stub] table keyed by alias (the 3.1.x array no longer
+# parses there). The 3.2.x-only keys (auto-update, connectors, MCP) stay
+# in the 3.2.x branch so no egress attempt or warning box lands on the
+# captured screens and untouched 3.1.x configs keep parsing.
+if [ "$REL" = "3.2.1" ]; then
+cat > "$R/home/.vibe/config.toml" <<EOF
+active_model = "stub"
+enable_telemetry = false
+enable_update_checks = false
+enable_auto_update = false
+enable_connectors = false
+enable_mcp = false
+
+[[providers]]
+name = "stub"
+api_base = "http://127.0.0.1:$STUB_PORT/v1"
+api_key_env_var = ""
+api_style = "openai"
+
+[models.stub]
+name = "stub-model"
+provider = "stub"
+alias = "stub"
+max_context_length = 60000
+EOF
+else
 cat > "$R/home/.vibe/config.toml" <<EOF
 active_model = "stub"
 enable_telemetry = false
@@ -62,6 +91,7 @@ provider = "stub"
 alias = "stub"
 max_context_length = 60000
 EOF
+fi
 chmod 700 "$R/home/.vibe"
 touch "$R/home/.vibe/trusted_folders.toml"
 chmod 600 "$R/home/.vibe/trusted_folders.toml"

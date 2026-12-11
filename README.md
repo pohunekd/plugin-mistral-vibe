@@ -1,6 +1,6 @@
 # plugin-mistral-vibe
 
-Pohunek plugin for the Mistral Vibe upstream (detection-only, v0.1.0).
+Pohunek plugin for the Mistral Vibe upstream (detection-only, v0.2.0).
 
 | | |
 |---|---|
@@ -19,9 +19,9 @@ pohunek plugin install pohunek.runtime.vibe
 The install is a two-step review: the command above runs a dry run and prints
 what the package declares together with the resolved `<package-id>@<version>`;
 repeat the printed command with `--yes` to install it from the official plugin
-index. Vibe 0.1.0 is admitted in the official plugin index.
+index. Vibe 0.2.0 is admitted in the official plugin index.
 
-## Scope of v0.1.0
+## Scope of v0.2.0
 
 - Detection only: the descriptor sets `[resume] supported = false` and
   `[native_reference] strategy = "none"`. Resume stays unsupported until a
@@ -163,7 +163,8 @@ byte-activity fallback.
 
 ## Measurements behind the descriptor
 
-- `vibe --version` prints `vibe 3.1.3`, exit 0, 12-19 ms (10 runs each).
+- `vibe --version` prints `vibe 3.1.3` (and `vibe 3.2.1` for the widened
+  range), exit 0, 12-19 ms (10 runs each).
 - Cold start to the first idle record: p50 ~1.7 s, p95 ~1.8 s;
   `startup_grace_ms = 20000` is margin above twice p95.
 - Smallest lossless `submit_delay_ms` is 0; the descriptor keeps 150 ms

@@ -4,7 +4,7 @@
 # (`COMMAND_TIMEOUT` in crates/plugin-kit/src/isolated.rs); the 20 attach
 # answers alone exceed that budget.
 #
-# Usage: REL=<3.1.3|3.1.2> scripts/e2e-v5.sh <rig-root> <cols> <rows>
+# Usage: REL=<3.2.1|3.1.3|3.1.2> scripts/e2e-v5.sh <rig-root> <cols> <rows>
 # The rig root comes from `scripts/rig/up.sh`. The CLI is the in-tree
 # `scripts/rig/cli-for.sh` (it pins HOME/VIBE_HOME/sockets under the rig
 # root); the attach helper is the in-tree `scripts/answer1.py`.
@@ -34,7 +34,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 R="${1:?e2e-v5: rig root required}"
 COLS="${2:?e2e-v5: cols required}"
 ROWS="${3:?e2e-v5: rows required}"
-REL="${REL:?e2e-v5: REL required (3.1.3|3.1.2)}"
+REL="${REL:?e2e-v5: REL required (3.2.1|3.1.3|3.1.2)}"
 [ -d "$R" ] || { echo "e2e-v5: rig root not a directory: $R" >&2; exit 2; }
 R="$(cd "$R" && pwd)"
 C="$HERE/rig/cli-for.sh"
@@ -315,7 +315,15 @@ if [ -z "$ROOT_G" ]; then
 else
   TREE_G="$(procs_under "$ROOT_G")"
   note "g-tree: $TREE_G"
-  if tr '\0' ' ' < "/proc/$ROOT_G/cmdline" 2>/dev/null | grep -q "venv-$REL\|$R/bin"; then kill -KILL "$ROOT_G"; note "ok g-sigkill $ROOT_G"; else note "FAIL g-cmdline (not the rig binary)"; fails=$((fails + 1)); fi
+  # The recorded root may exec as bare `vibe` (argv[0] only, no path) on
+  # 3.2.1; accept that when its cwd is under the rig root, plus the direct
+  # venv / rig-binary shapes.
+  ROOT_CMD="$(tr '\0' ' ' < "/proc/$ROOT_G/cmdline" 2>/dev/null || true)"
+  ROOT_CWD="$(readlink "/proc/$ROOT_G/cwd" 2>/dev/null || true)"
+  case "$ROOT_CMD $ROOT_CWD" in
+    "$R/bin/vibe"*|*"venv-$REL"*|*"upstream321"*|"vibe "*"$R"/*) kill -KILL "$ROOT_G"; note "ok g-sigkill $ROOT_G" ;;
+    *) note "FAIL g-cmdline (not the rig binary) cmd=[$ROOT_CMD] cwd=[$ROOT_CWD]"; fails=$((fails + 1)) ;;
+  esac
   LEFT_G="$(wait_gone "$TREE_G" 20)"
   if [ -z "$LEFT_G" ]; then note "ok g-after-sigkill"; else note "FAIL g-after-sigkill survivors:$LEFT_G"; fails=$((fails + 1)); fi
 fi
