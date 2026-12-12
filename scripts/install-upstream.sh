@@ -65,22 +65,21 @@ if [ -z "$lock_reader" ]; then
   exit 1
 fi
 python_range="$("$lock_reader" -c 'import json,sys; print(json.load(open(sys.argv[1]))["upstream"]["python_requires"])' "$lock")"
-case "$python_range" in
-  '>='*',<'*)
-    python_min="${python_range%%,*}"; python_min="${python_min#[>]=}"
-    python_below="${python_range##*<}"
-    if ! [[ "$python_min" =~ ^[0-9]+\.[0-9]+$ && "$python_below" =~ ^[0-9]+\.[0-9]+$ ]]; then
-      echo "install-upstream.sh: cannot parse python range '$python_range' in $lock (want '>=X.Y,<Z.W' with integer major/minor)" >&2
-      exit 1
-    fi
-    ;;
-  *)
-    echo "install-upstream.sh: cannot parse python range '$python_range' in $lock (want '>=X.Y,<Z.W' with integer major/minor)" >&2
-    exit 1
-    ;;
-esac
-python_min_major="${python_min%%.*}"; python_min_minor="${python_min#*.}"
-python_below_major="${python_below%%.*}"; python_below_minor="${python_below#*.}"
+# Accept exactly one lower bound (>=X.Y) and one upper bound (<Z.W), in
+# that order, and nothing else: an extra bound, a '!=' exclusion, another
+# operator, a missing bound or a three-component version is refused with
+# the range named, so a lock widening cannot silently change which
+# interpreter the install picks.
+python_range_re='^>=([0-9]+)\.([0-9]+),<([0-9]+)\.([0-9]+)$'
+if [[ "$python_range" =~ $python_range_re ]]; then
+  python_min_major="${BASH_REMATCH[1]}"
+  python_min_minor="${BASH_REMATCH[2]}"
+  python_below_major="${BASH_REMATCH[3]}"
+  python_below_minor="${BASH_REMATCH[4]}"
+else
+  echo "install-upstream.sh: cannot parse python range '$python_range' in $lock (want '>=X.Y,<Z.W' with integer major/minor)" >&2
+  exit 1
+fi
 
 in_range() {
   "$1" -c 'import sys
