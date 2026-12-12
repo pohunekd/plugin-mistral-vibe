@@ -20,9 +20,14 @@ All notable changes to the Mistral Vibe runtime plugin are recorded here.
   measurements.
 - Run the `aarch64-apple-darwin` row in the plugin CI (`platforms` input
   in `.github/workflows/ci.yml`), so the macOS arm64 claim above is
-  re-proven by CI on every pull request and release instead of resting on
-  the manual run. README names CI as the evidence. First CI run of the
-  row failed at the upstream install (`mistralai-vibe-harness` 0.1.33
+  re-proven by CI on pull requests, on `main` and nightly instead of
+  resting on the manual run (tag pushes get no darwin run; `release.yml`
+  is unchanged). The plugin CI runs lint, double build + verify,
+  detect-check and the live smoke on both platforms, and its `release`
+  row downloads the attested daemon archive of the core tag and verifies
+  its attestation; it has no `prove` step. README names CI as the
+  evidence. The first CI run of the row failed at the upstream install
+  (`mistralai-vibe-harness` 0.1.33
   requires Python <3.15; the `macos-15` image's bare `python3` is 3.15),
   so `scripts/install-upstream.sh` now reads the lock's Python range
   (`upstream.python_requires` in `compat/compatibility-lock.json`,

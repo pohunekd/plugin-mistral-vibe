@@ -39,11 +39,17 @@ official plugin index.
 - Linux x86_64 and macOS arm64 (`aarch64-apple-darwin`); telemetry is left
   to the user's own Vibe `config.toml` (the plugin passes no telemetry
   variables). The evidence is CI: the plugin CI runs both platforms
-  (`platforms` input in `.github/workflows/ci.yml`), so every release
-  re-proves the claim — lint, double build + verify, detect-check, and the
-  smoke with the live upstream install (`vibe --version`, welcome blocked,
-  `session_input_blocked` refusal) on `ubuntu-24.04` and on `macos-15`,
-  with `prove` against the attested daemon archive of the row's platform.
+  (`platforms` input in `.github/workflows/ci.yml`) on pull requests, on
+  `main` and nightly (the schedule trigger), so the claim is re-proven
+  there — lint, double build + verify, detect-check, and the smoke with
+  the live upstream install (`vibe --version`, welcome blocked,
+  `session_input_blocked` refusal) on `ubuntu-24.04` and on `macos-15`.
+  The `release` row of the plugin CI downloads the attested daemon
+  archive of the core tag for the row's platform and verifies its
+  attestation; that workflow has no `prove` step. Tag pushes get no
+  darwin run from this workflow (`release.yml` is unchanged and builds on
+  `ubuntu-24.04` only); index admission proves the darwin archive per
+  release separately.
   The signed index entries for 0.1.0 and 0.2.0 list both platforms;
   admission installs and inspects the archive but never launches `vibe`,
   so the CI smoke runs are the platform evidence (first proven by the

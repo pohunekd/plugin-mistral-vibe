@@ -47,9 +47,24 @@ fi
 
 # Pick a CPython inside the lock's declared range. The range is read from
 # the compat lock (`upstream.python_requires`), never restated here, so a
-# future lock widening or narrowing moves install and docs together.
+# future lock widening or narrowing moves install and docs together. The
+# lock is read with the first interpreter found among the candidates below
+# (any CPython can parse the JSON, in range or not); with none found the
+# script fails before touching the range.
 lock="compat/compatibility-lock.json"
-python_range="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["upstream"]["python_requires"])' "$lock")"
+lock_reader=""
+for candidate in "${PYTHON_BIN:-}" python3.14 python3.13 python3.12 python3; do
+  [ -n "$candidate" ] || continue
+  resolved="$(command -v "$candidate" 2>/dev/null || true)"
+  [ -n "$resolved" ] || continue
+  lock_reader="$resolved"
+  break
+done
+if [ -z "$lock_reader" ]; then
+  echo "install-upstream.sh: no python3 interpreter found to read $lock (tried: ${PYTHON_BIN:-<unset>} python3.14 python3.13 python3.12 python3)" >&2
+  exit 1
+fi
+python_range="$("$lock_reader" -c 'import json,sys; print(json.load(open(sys.argv[1]))["upstream"]["python_requires"])' "$lock")"
 case "$python_range" in
   '>='*',<'*)
     python_min="${python_range%%,*}"; python_min="${python_min#[>]=}"
@@ -62,6 +77,12 @@ case "$python_range" in
 esac
 python_min_major="${python_min%%.*}"; python_min_minor="${python_min#*.}"
 python_below_major="${python_below%%.*}"; python_below_minor="${python_below#*.}"
+for part in "$python_min_major" "$python_min_minor" "$python_below_major" "$python_below_minor"; do
+  if ! [[ "$part" =~ ^[0-9]+$ ]]; then
+    echo "install-upstream.sh: cannot parse python range '$python_range' in $lock (want '>=X.Y,<Z.W' with integer major/minor)" >&2
+    exit 1
+  fi
+done
 
 in_range() {
   "$1" -c 'import sys
