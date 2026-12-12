@@ -75,18 +75,12 @@ case "$python_range" in
     fi
     ;;
   *)
-    echo "install-upstream.sh: cannot parse python range '$python_range' in $lock (want '>=X.Y,<Z.W')" >&2
+    echo "install-upstream.sh: cannot parse python range '$python_range' in $lock (want '>=X.Y,<Z.W' with integer major/minor)" >&2
     exit 1
     ;;
 esac
 python_min_major="${python_min%%.*}"; python_min_minor="${python_min#*.}"
 python_below_major="${python_below%%.*}"; python_below_minor="${python_below#*.}"
-for part in "$python_min_major" "$python_min_minor" "$python_below_major" "$python_below_minor"; do
-  if ! [[ "$part" =~ ^[0-9]+$ ]]; then
-    echo "install-upstream.sh: cannot parse python range '$python_range' in $lock (want '>=X.Y,<Z.W' with integer major/minor)" >&2
-    exit 1
-  fi
-done
 
 in_range() {
   "$1" -c 'import sys
