@@ -11,11 +11,16 @@
 #
 # The CI smoke step runs this script with the repository root as the working
 # directory and `UPSTREAM_BIN` set to an absolute directory; the local smoke
-# check does the same (see "Local checks" in README.md). Requirements:
-# a `python3` of at least 3.12 on PATH (the lock targets CPython 3.12 on
-# x86_64-manylinux and also carries the macosx_11_0_arm64 and
+# check does the same (see "Local checks" in README.md). Requirements: a
+# CPython inside the lock's range (`upstream.python_requires` in
+# `compat/compatibility-lock.json`, currently >=3.12,<3.15; the lock targets
+# CPython 3.12 on x86_64-manylinux and also carries the macosx_11_0_arm64 and
 # macosx_11_0_x86_64 wheels, so it installs on macOS arm64 too) and network
-# access to PyPI for the hashed downloads.
+# access to PyPI for the hashed downloads. The interpreter is picked in this
+# order: $PYTHON_BIN, python3.14, python3.13, python3.12, python3 — the first
+# one inside the range wins, so a default python3.15 (macos-15 runners, some
+# macOS installs) does not poison the install when an in-range interpreter is
+# also present; with none in range the script fails naming the range.
 set -euo pipefail
 
 if [ -z "${UPSTREAM_BIN:-}" ]; then
@@ -40,12 +45,55 @@ if [ ! -f "$requirements" ]; then
   exit 1
 fi
 
-if ! python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)'; then
-  echo "install-upstream.sh: python3 is older than 3.12 ($(python3 --version 2>&1))" >&2
+# Pick a CPython inside the lock's declared range. The range is read from
+# the compat lock (`upstream.python_requires`), never restated here, so a
+# future lock widening or narrowing moves install and docs together.
+lock="compat/compatibility-lock.json"
+python_range="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["upstream"]["python_requires"])' "$lock")"
+case "$python_range" in
+  '>='*',<'*)
+    python_min="${python_range%%,*}"; python_min="${python_min#[>]=}"
+    python_below="${python_range##*<}"
+    ;;
+  *)
+    echo "install-upstream.sh: cannot parse python range '$python_range' in $lock (want '>=X.Y,<Z.W')" >&2
+    exit 1
+    ;;
+esac
+python_min_major="${python_min%%.*}"; python_min_minor="${python_min#*.}"
+python_below_major="${python_below%%.*}"; python_below_minor="${python_below#*.}"
+
+in_range() {
+  "$1" -c 'import sys
+lo = (int(sys.argv[1]), int(sys.argv[2]))
+hi = (int(sys.argv[3]), int(sys.argv[4]))
+raise SystemExit(0 if lo <= sys.version_info[:2] < hi else 1)' \
+    "$python_min_major" "$python_min_minor" "$python_below_major" "$python_below_minor" 2>/dev/null
+}
+
+seen=""
+python_bin=""
+for candidate in "${PYTHON_BIN:-}" python3.14 python3.13 python3.12 python3; do
+  [ -n "$candidate" ] || continue
+  resolved="$(command -v "$candidate" 2>/dev/null || true)"
+  if [ -z "$resolved" ]; then
+    continue
+  fi
+  case " $seen " in *" $resolved "*) continue ;; esac
+  seen="$seen $resolved"
+  if in_range "$resolved"; then
+    python_bin="$resolved"
+    break
+  fi
+done
+
+if [ -z "$python_bin" ]; then
+  echo "install-upstream.sh: no CPython in the lock's supported range $python_range found (tried: ${PYTHON_BIN:-<unset>} python3.14 python3.13 python3.12 python3; seen: ${seen:-none})" >&2
+  echo "install-upstream.sh: install a $python_range interpreter or set PYTHON_BIN to one" >&2
   exit 1
 fi
 
-python3 -m venv "$UPSTREAM_BIN/.vibe-venv"
+"$python_bin" -m venv "$UPSTREAM_BIN/.vibe-venv"
 "$UPSTREAM_BIN/.vibe-venv/bin/pip" install --require-hashes --only-binary :all: --no-deps \
   -r "$requirements"
 ln -sf ".vibe-venv/bin/vibe" "$UPSTREAM_BIN/vibe"

@@ -210,6 +210,13 @@ build them first, as the CI does):
 (cd ../core && cargo build --locked -p pohunek-cli -p pohunek-daemon -p pohunek-session-worker)
 export UPSTREAM_BIN="$PWD/upstream-bin"
 bash scripts/install-upstream.sh
+# `install-upstream.sh` needs a CPython in the lock's range
+# (`upstream.python_requires` in compat/compatibility-lock.json, currently
+# >=3.12,<3.15): it tries $PYTHON_BIN, python3.14, python3.13, python3.12,
+# then python3, and fails naming the range when none is in it. A default
+# python3.15 (the macos-15 runner image's `python3`, current macOS installs)
+# is outside the range, so set PYTHON_BIN (or install an in-range
+# interpreter) on such machines.
 ../core/target/debug/pohunek-plugin-kit lint --dir package
 rm -rf build-one build-two dist release-dir
 mkdir -p build-one build-two dist
@@ -252,4 +259,8 @@ above, the check runs without a flag and needs the local file.
 
 The CI (`plugin-ci.yml`, `upstream-install: scripts/install-upstream.sh`) runs
 the other steps of that list, except the `release` row downloads the attested daemon archive
-of the core tag instead of copying local debug binaries.
+of the core tag instead of copying local debug binaries. On the `macos-15` runner
+the install script finds the image's preinstalled CPython 3.12/3.13/3.14 (the
+image's bare `python3` is 3.15, outside the lock's range), so the darwin
+row's upstream install runs on an in-range interpreter with no workflow
+setup.

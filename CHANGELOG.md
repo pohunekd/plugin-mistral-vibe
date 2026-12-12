@@ -21,7 +21,16 @@ All notable changes to the Mistral Vibe runtime plugin are recorded here.
 - Run the `aarch64-apple-darwin` row in the plugin CI (`platforms` input
   in `.github/workflows/ci.yml`), so the macOS arm64 claim above is
   re-proven by CI on every pull request and release instead of resting on
-  the manual run. README names CI as the evidence.
+  the manual run. README names CI as the evidence. First CI run of the
+  row failed at the upstream install (`mistralai-vibe-harness` 0.1.33
+  requires Python <3.15; the `macos-15` image's bare `python3` is 3.15),
+  so `scripts/install-upstream.sh` now reads the lock's Python range
+  (`upstream.python_requires` in `compat/compatibility-lock.json`,
+  >=3.12,<3.15) and picks an in-range interpreter ($PYTHON_BIN,
+  python3.14/3.13/3.12, then python3), failing with a message naming the
+  range when none is present; the `macos-15` image preinstalls 3.12-3.14,
+  so no workflow setup is needed. README documents the range for macOS
+  users, who hit the same failure with a default 3.15.
 
 ## 0.2.0
 
