@@ -4,6 +4,12 @@ All notable changes to the Mistral Vibe runtime plugin are recorded here.
 
 ## Unreleased
 
+- Accept exactly one lower (`>=X.Y`) and one upper (`<Z.W`) bound from the
+  lock's `python_requires` in `scripts/install-upstream.sh` and refuse
+  anything else (an extra bound, a `!=` clause, another operator, a
+  missing bound, a three-component version) with the range named. The old
+  parser took the last upper bound (so `>=3.12,<3.15,<3.16` installed with
+  `<3.16`) and ignored other clauses.
 - State the platform support as Linux x86_64 and macOS arm64
   (`aarch64-apple-darwin`), matching the signed index entries for 0.1.0 and
   0.2.0, which list both platforms. Verified for the 0.2.0 release (the
