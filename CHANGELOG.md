@@ -6,16 +6,22 @@ All notable changes to the Mistral Vibe runtime plugin are recorded here.
 
 - State the platform support as Linux x86_64 and macOS arm64
   (`aarch64-apple-darwin`), matching the signed index entries for 0.1.0 and
-  0.2.0, which list both platforms. Verified on macOS arm64 (zajcaair,
-  core v0.46.1 kit, 2026-12-12) with model-free checks only: the hashed
-  `requirements-3.2.1.txt` lock installs on macOS arm64 (`vibe --version`
-  prints `vibe 3.2.1`), and kit lint, double build + verify, detect-check,
-  path-check, `prove` against the attested darwin daemon archive and the
-  scripted smoke (lock-range, version-probe, welcome blocked,
-  `session_input_blocked` refusal, V5 core done) pass. Index admission
-  alone does not prove the runtime program works on a platform (`prove`
-  never launches `vibe`); the smoke runs are the evidence. The rig V5 E2E
-  and PTY captures stay Linux-only measurements.
+  0.2.0, which list both platforms. Verified for the 0.2.0 release (the
+  3.2.1 lock) on macOS arm64 (zajcaair, core v0.46.1 kit, 2026-12-12) with
+  model-free checks only: the hashed `requirements-3.2.1.txt` lock installs
+  on macOS arm64 (`vibe --version` prints `vibe 3.2.1`), and kit lint,
+  double build + verify, detect-check, path-check, `prove` against the
+  attested darwin daemon archive and the scripted smoke (lock-range,
+  version-probe, welcome blocked, `session_input_blocked` refusal, V5 core
+  done) pass. Index admission alone does not prove the runtime program
+  works on a platform (`prove` never launches `vibe`); the smoke runs are
+  the evidence. The rig V5 E2E is Linux-only by construction (it reads
+  `/proc`); PTY captures and the descriptor timings stay Linux
+  measurements.
+- Run the `aarch64-apple-darwin` row in the plugin CI (`platforms` input
+  in `.github/workflows/ci.yml`), so the macOS arm64 claim above is
+  re-proven by CI on every pull request and release instead of resting on
+  the manual run. README names CI as the evidence.
 
 ## 0.2.0
 

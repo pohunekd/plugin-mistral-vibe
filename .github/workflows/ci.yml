@@ -37,6 +37,11 @@ jobs:
     with:
       core-tag: v0.46.1
       rows: '["release", "nightly"]'
+      # The darwin row proves the macOS arm64 support stated in README and
+      # CHANGELOG (#8/#10): it runs the same lint, double build, verify,
+      # detect-check and smoke (with the live upstream install) on macos-15
+      # for both the release and nightly core rows.
+      platforms: '["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]'
       package-dir: package
       corpus-dir: corpus
       upstream-install: scripts/install-upstream.sh

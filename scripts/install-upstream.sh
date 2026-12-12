@@ -13,7 +13,9 @@
 # directory and `UPSTREAM_BIN` set to an absolute directory; the local smoke
 # check does the same (see "Local checks" in README.md). Requirements:
 # a `python3` of at least 3.12 on PATH (the lock targets CPython 3.12 on
-# x86_64-manylinux) and network access to PyPI for the hashed downloads.
+# x86_64-manylinux and also carries the macosx_11_0_arm64 and
+# macosx_11_0_x86_64 wheels, so it installs on macOS arm64 too) and network
+# access to PyPI for the hashed downloads.
 set -euo pipefail
 
 if [ -z "${UPSTREAM_BIN:-}" ]; then
