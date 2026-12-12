@@ -38,18 +38,29 @@ official plugin index.
   the prompt-box fact.
 - Linux x86_64 and macOS arm64 (`aarch64-apple-darwin`); telemetry is left
   to the user's own Vibe `config.toml` (the plugin passes no telemetry
-  variables). The signed index entries for 0.1.0 and 0.2.0 list both
-  platforms. macOS arm64 evidence (2026-12-12, zajcaair, core v0.46.1 kit):
-  the hashed lock installs the `macosx_11_0_arm64` wheels and
-  `vibe --version` prints `vibe 3.2.1`; kit lint, double build + verify,
-  detect-check over the Linux corpus, path-check, `prove` against the
-  attested darwin daemon archive and the scripted smoke (lock-range,
-  version-probe, welcome blocked, `session_input_blocked` refusal, V5 core
-  done) all pass on macOS arm64, with no model call. Admission alone would
-  not prove this: `xtask plugin prove` installs and inspects the archive
-  but never launches `vibe`, so the smoke's live `vibe` runs are the
-  platform evidence. Not measured on macOS: the rig V5 E2E and PTY captures
-  (the corpus screens are Linux captures; detection is screen-text based)
+  variables). The evidence is CI: the plugin CI runs both platforms
+  (`platforms` input in `.github/workflows/ci.yml`) on pull requests, on
+  `main` and nightly (the schedule trigger), so the claim is re-proven
+  there — lint, double build + verify, detect-check, and the smoke with
+  the live upstream install (`vibe --version`, welcome blocked,
+  `session_input_blocked` refusal) on `ubuntu-24.04` and on `macos-15`.
+  The `release` row of the plugin CI downloads the attested daemon
+  archive of the core tag for the row's platform and verifies its
+  attestation; that workflow has no `prove` step. Tag pushes get no
+  darwin run from this workflow (`release.yml` is unchanged and builds on
+  `ubuntu-24.04` only); index admission proves the darwin archive per
+  release separately.
+  The signed index entries for 0.1.0 and 0.2.0 list both platforms;
+  admission installs and inspects the archive but never launches `vibe`,
+  so the CI smoke runs are the platform evidence (first checked by a
+  manual model-free run on a macOS arm64 machine, 2026-12-12, core v0.46.1
+  kit, 3.2.1 lock — summary in board artifact `a-abf0400938c8`;
+  `compat/compatibility-lock.json` records it in `verified_with` and
+  points at the darwin CI legs of run 49007247524).
+  Not measured on macOS: the rig V5 E2E — Linux-only by construction, it
+  reads `/proc` — fresh PTY captures (the corpus screens are Linux
+  captures; detection is screen-text based), and the descriptor timings in
+  "Measurements behind the descriptor" (Linux measurements).
 - `prompt_arg = false`: the prompt travels as terminal input. Switching to
   `true` needs the core dash-paste handling (shipped as core feature
   `prompt-arg-dash-paste-v1`, merged in 67935b062, #2426); a V5(e) revert
@@ -183,6 +194,8 @@ byte-activity fallback.
 
 ## Measurements behind the descriptor
 
+Linux x86_64 measurements.
+
 - `vibe --version` prints `vibe 3.1.3` and `vibe 3.2.1` (the locked
   release), exit 0, 12-19 ms (10 runs each).
 - Cold start to the first idle record: p50 ~1.7 s, p95 ~1.8 s;
@@ -205,6 +218,13 @@ build them first, as the CI does):
 (cd ../core && cargo build --locked -p pohunek-cli -p pohunek-daemon -p pohunek-session-worker)
 export UPSTREAM_BIN="$PWD/upstream-bin"
 bash scripts/install-upstream.sh
+# `install-upstream.sh` needs a CPython in the lock's range
+# (`upstream.python_requires` in compat/compatibility-lock.json, currently
+# >=3.12,<3.15): it tries $PYTHON_BIN, python3.14, python3.13, python3.12,
+# then python3, and fails naming the range when none is in it. A default
+# python3.15 (the macos-15 runner image's `python3`, current macOS installs)
+# is outside the range, so set PYTHON_BIN (or install an in-range
+# interpreter) on such machines.
 ../core/target/debug/pohunek-plugin-kit lint --dir package
 rm -rf build-one build-two dist release-dir
 mkdir -p build-one build-two dist
@@ -247,4 +267,8 @@ above, the check runs without a flag and needs the local file.
 
 The CI (`plugin-ci.yml`, `upstream-install: scripts/install-upstream.sh`) runs
 the other steps of that list, except the `release` row downloads the attested daemon archive
-of the core tag instead of copying local debug binaries.
+of the core tag instead of copying local debug binaries. On the `macos-15` runner
+the install script finds the image's preinstalled CPython 3.12/3.13/3.14 (the
+image's bare `python3` is 3.15, outside the lock's range), so the darwin
+row's upstream install runs on an in-range interpreter with no workflow
+setup.
