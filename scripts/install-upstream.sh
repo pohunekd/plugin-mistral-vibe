@@ -69,6 +69,10 @@ case "$python_range" in
   '>='*',<'*)
     python_min="${python_range%%,*}"; python_min="${python_min#[>]=}"
     python_below="${python_range##*<}"
+    if ! [[ "$python_min" =~ ^[0-9]+\.[0-9]+$ && "$python_below" =~ ^[0-9]+\.[0-9]+$ ]]; then
+      echo "install-upstream.sh: cannot parse python range '$python_range' in $lock (want '>=X.Y,<Z.W' with integer major/minor)" >&2
+      exit 1
+    fi
     ;;
   *)
     echo "install-upstream.sh: cannot parse python range '$python_range' in $lock (want '>=X.Y,<Z.W')" >&2

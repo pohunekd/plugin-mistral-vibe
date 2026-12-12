@@ -52,9 +52,11 @@ official plugin index.
   release separately.
   The signed index entries for 0.1.0 and 0.2.0 list both platforms;
   admission installs and inspects the archive but never launches `vibe`,
-  so the CI smoke runs are the platform evidence (first proven by the
-  manual model-free run on zajcaair, 2026-12-12, core v0.46.1 kit, 3.2.1
-  lock; `compat/compatibility-lock.json` records it in `verified_with`).
+  so the CI smoke runs are the platform evidence (first checked by a
+  manual model-free run on a macOS arm64 machine, 2026-12-12, core v0.46.1
+  kit, 3.2.1 lock — summary in board artifact `a-abf0400938c8`;
+  `compat/compatibility-lock.json` records it in `verified_with` and
+  points at the darwin CI legs of run 49007247524).
   Not measured on macOS: the rig V5 E2E — Linux-only by construction, it
   reads `/proc` — fresh PTY captures (the corpus screens are Linux
   captures; detection is screen-text based), and the descriptor timings in
